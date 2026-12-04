@@ -59,6 +59,7 @@ const ALLOWED_CHANNELS = [
     { id: 'UUfU5tYD7fuHC9E4DaxsTH-g', name: 'Stalekracker', limit: 'timed' },
     { id: 'UU_IlCLa1YyWetqtzU_eR6-g', name: 'Bruce Mitchell', limit: 'timed' },
     { id: 'UUHstNaT6R-1zA0lBU_XBr_Q', name: 'Marines', limit: 'timed' },
+    { id: 'UUTnhya0OmSG64vw3fVgdGDg', name: 'American Veterans Center', limit: 'timed' },
     { id: 'UUpuofAxlrUAgnu7QEwKQwxw', name: 'DoW', limit: 'timed' }
 ];
 
