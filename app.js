@@ -7,12 +7,29 @@ const QUIET_START_MINUTES = (20 * 60) + 15; // 20:15 (8:15 PM)
 const QUIET_END_MINUTES   = (6 * 60) + 30;  // 06:30 (6:30 AM)
 const BEDTIME_WARN_MIN    = (20 * 60) + 10; // 20:10 (8:10 PM)
 
-const MAX_WATCH_MINUTES   = 90;               // Allowed watch limit for timed channels
-const WINDOW_HOURS        = 4;                // Rolling window size in hours
+const MAX_WATCH_MINUTES = 60;  // Enough to finish 1–2 real videos without cutting off mid-episode
+const WINDOW_HOURS      = 6;   // 1 session on school nights; max ~2 spaced sessions on weekends
+
 const STORAGE_KEY_LOG     = 'boystube_watch_log_v2';
 const STORAGE_KEY_MODE    = 'boystube_device_mode';
 const STORAGE_KEY_WATCHED = 'boystube_watched_videos_v1';
 const CACHE_TTL_MS        = 14400000;         // 4 hours
+
+// =============================================================
+// NOISE / CONTENT BLOCKLIST
+// =============================================================
+const BLOCKED_VIDEO_IDS = new Set([
+    '138djJZRkdY' // Outdoor Boys - 2 Story LEGO FORT Nerf Battle
+]);
+
+// Drops loud skit/prank/slapstick videos across allowed channels
+const BLOCKED_TITLE_REGEX = /\b(nerf|lego fort|zombie|slime|prank|water balloon|orbeez|trampoline|parents vs kids)\b/i;
+
+function isAllowedVideo(videoId, title) {
+    if (BLOCKED_VIDEO_IDS.has(videoId)) return false;
+    if (BLOCKED_TITLE_REGEX.test(title || '')) return false;
+    return true;
+}
 
 const ALLOWED_CHANNELS = [
     // ALWAYS ALLOWED (Mobile + Desktop; No watch time logging)
@@ -32,27 +49,25 @@ const ALLOWED_CHANNELS = [
     { id: 'UUUtWNBWbFL9We-cdXkiAuJA', name: 'This Old House', limit: 'none' },
     { id: 'UUs7ywDt1v4zHhn7sfCao-lQ', name: 'Sam Eckholm', limit: 'none' },
     { id: 'UUShDR6hPfOqyUjMbasOrb8w', name: 'Warrior Kids', limit: 'none' },
-    { id: 'UU8H3lzJU5Qm-s3WVroB87kw', name: 'AWMI', limit: 'none' },
     { id: 'UU8TdKeCw11lF9QYX33wmWeQ', name: 'Rick McFarland - River Rock', limit: 'none' },
     { id: 'UUmPBWknVW9b4oCkgtqnfCyA', name: 'Greg Mohr', limit: 'none' },
     { id: 'UUPfldVy-GUtV-0n7n9v_xhg', name: 'Keith Moore Faith Life', limit: 'none' },
     { id: 'UUsljKOcYKll4vQmvPOsovkQ', name: 'Charis', limit: 'none' },
-    { id: 'UUxrLpZPsYKvE7qSiULRaT7g', name: 'GTN', limit: 'none' },
     { id: 'UUZA2cbFAHOcwY3V1T6tLfYQ', name: 'Barry Bennett', limit: 'none' },
+    { id: 'UUIMXKin1fXXCeq2UJePJEog', name: 'My Self Reliance', limit: 'none' },
+    { id: 'PLU6AbyBWHPOtBBMOm7HwK2dEvGkrnpZvy', name: 'Prager-Trailblazers', limit: 'none' },
+    { id: 'PLU6AbyBWHPOsDaw5dQ4VVNVlhWKe0MaCx', name: 'Prager-Hustle', limit: 'none' },
+    { id: 'PLU6AbyBWHPOuH5OQLqaSi2xZqth4WTW_c', name: 'Prager-History', limit: 'none' },
+    { id: 'PLU6AbyBWHPOsqu6Oylcqp0GoOdAAETK72', name: 'Prager-U.S.Citizenship', limit: 'none' },
+    { id: 'PLU6AbyBWHPOvJNhiuJ2oKLOg77Udus7Fs', name: 'Prager-Cash Course', limit: 'none' },
 
-    // TIMED ENTERTAINMENT (Desktop/Windows Only; Subject to 90-min rolling limit)
+    // TIMED ENTERTAINMENT (Desktop/Windows Only; Subject to 60-min rolling limit)
     { id: 'UUKq3tXnvXnA0feJYmOx9MPw', name: 'The Wildlife Homestead', limit: 'timed' },
     { id: 'UUR1p6wj-IYFiZ77D5zPy0jA', name: 'Captain Factory', limit: 'timed' },
     { id: 'UUDBRkd8deH-Vk1nWQKWJ72w', name: 'Captain Factory 2', limit: 'timed' },
     { id: 'UUfpCQ89W9wjkHc8J_6eTbBg', name: 'Outdoor Boys', limit: 'timed' },
     { id: 'UUiLW00N3_Qe5yazpDk8xxjA', name: 'Outdoor Tom', limit: 'timed' },
     { id: 'PLLb4Aujw26R6FsJJ3py4ponBlBxp0UnRA', name: 'Discovery UK', limit: 'timed' },
-    { id: 'UUIMXKin1fXXCeq2UJePJEog', name: 'My Self Reliance', limit: 'timed' },
-    { id: 'PLU6AbyBWHPOtBBMOm7HwK2dEvGkrnpZvy', name: 'Prager-Trailblazers', limit: 'timed' },
-    { id: 'PLU6AbyBWHPOsDaw5dQ4VVNVlhWKe0MaCx', name: 'Prager-Hustle', limit: 'timed' },
-    { id: 'PLU6AbyBWHPOuH5OQLqaSi2xZqth4WTW_c', name: 'Prager-History', limit: 'timed' },
-    { id: 'PLU6AbyBWHPOsqu6Oylcqp0GoOdAAETK72', name: 'Prager-U.S.Citizenship', limit: 'timed' },
-    { id: 'PLU6AbyBWHPOvJNhiuJ2oKLOg77Udus7Fs', name: 'Prager-Cash Course', limit: 'timed' },
     { id: 'UUzWn_gTaXyH5Idyo8Raf7_A', name: 'Catfish and Carp', limit: 'timed' },
     { id: 'UU9tPS5igk3NOyDP0XLX96bw', name: 'Duck Dynasty', limit: 'timed' },
     { id: 'UUEDp4UbPxHjGT7B1cRZXt_w', name: 'Shotgun Scientists', limit: 'timed' },
@@ -600,6 +615,7 @@ async function loadMoreChannelVideos(sessionOverride) {
 
                 const duration = durationMap[vid] || 0;
                 if (duration < 60) continue; // Exclude Shorts
+                if (!isAllowedVideo(vid, title)) continue; // Exclude blocked IDs & noise keywords
 
                 if (activeChannel.id === 'UUPfldVy-GUtV-0n7n9v_xhg' && !isEnglishVideoTitle(title)) {
                     continue;
@@ -659,6 +675,8 @@ function appendVideoCards(videos, limitType) {
     const fragment = document.createDocumentFragment();
 
     videos.forEach(video => {
+        if (!isAllowedVideo(video.id, video.title)) return;
+
         const isWatched = watchedSet.has(video.id);
         const card = document.createElement('div');
         card.className = isWatched ? 'video-card watched' : 'video-card';
