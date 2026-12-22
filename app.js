@@ -656,7 +656,7 @@ function updateSentinelStatus() {
     if (activeChannel.exhausted) {
         scrollSentinel.textContent = `All ${activeChannel.items.length} videos loaded`;
     } else {
-        scrollSentinel.textContent = `Showing ${activeChannel.items.length} videos — scroll down for more`;
+        scrollSentinel.textContent = `Showing ${activeChannel.items.length} videos — scroll down or tap to load more`;
     }
 }
 
@@ -695,19 +695,42 @@ function appendVideoCards(videos, limitType) {
 }
 
 // =============================================================
-// INFINITE SCROLL OBSERVER & EXECUTION TIMERS
+// INFINITE SCROLL OBSERVER, FALLBACKS & EXECUTION TIMERS
 // =============================================================
-if (scrollSentinel && 'IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && activeChannel && !activeChannel.isFetching && !activeChannel.exhausted) {
+
+function checkAndLoadMore() {
+    if (!scrollSentinel || !activeChannel || activeChannel.isFetching || activeChannel.exhausted) return;
+    const rect = scrollSentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 400) {
+        loadMoreChannelVideos();
+    }
+}
+
+if (scrollSentinel) {
+    // Allow clicking/tapping the sentinel directly as a manual fallback
+    scrollSentinel.style.cursor = 'pointer';
+    scrollSentinel.addEventListener('click', () => {
+        if (activeChannel && !activeChannel.isFetching && !activeChannel.exhausted) {
             loadMoreChannelVideos();
         }
-    }, {
-        root: null,
-        rootMargin: '400px' // Pre-fetch 400px before reaching bottom
     });
-    observer.observe(scrollSentinel);
+
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) {
+                checkAndLoadMore();
+            }
+        }, {
+            root: null,
+            rootMargin: '400px'
+        });
+        observer.observe(scrollSentinel);
+    }
 }
+
+// Reliable scroll & resize fallback for desktop and iPad Safari
+window.addEventListener('scroll', checkAndLoadMore, { passive: true });
+window.addEventListener('resize', checkAndLoadMore, { passive: true });
 
 setInterval(tickWatchTime, 5000); // Record 5s watch time every 5s for timed channels
 setInterval(checkLimits, 10000);   // Check cutoff limits every 10s
