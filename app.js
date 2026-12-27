@@ -19,11 +19,12 @@ const CACHE_TTL_MS        = 14400000;         // 4 hours
 // NOISE / CONTENT BLOCKLIST
 // =============================================================
 const BLOCKED_VIDEO_IDS = new Set([
-    '138djJZRkdY' // Outdoor Boys - 2 Story LEGO FORT Nerf Battle
+    '138djJZRkdY', // Outdoor Boys - 2 Story LEGO FORT Nerf Battle
+    'gNbhFWMxF3I'  // Outdoor Boys - Baby Gets his Jam on: Sexy and I know it
 ]);
 
-// Drops loud skit/prank/slapstick videos across allowed channels
-const BLOCKED_TITLE_REGEX = /\b(nerf|lego fort|zombie|slime|prank|water balloon|orbeez|trampoline|parents vs kids)\b/i;
+// Drops loud skit/prank/slapstick/meme videos across allowed channels
+const BLOCKED_TITLE_REGEX = /\b(nerf|lego fort|zombie|slime|prank|water balloon|orbeez|trampoline|parents vs kids|sexy|skits?|memes?|compilation|funny moments)\b/i;
 
 function isAllowedVideo(videoId, title) {
     if (BLOCKED_VIDEO_IDS.has(videoId)) return false;
@@ -614,7 +615,9 @@ async function loadMoreChannelVideos(sessionOverride) {
                 if (!vid || !thumb || title === 'Private video' || title === 'Deleted video') continue;
 
                 const duration = durationMap[vid] || 0;
-                if (duration < 60) continue; // Exclude Shorts
+                const minDuration = activeChannel.limit === 'timed' ? 240 : 60; // 4 min floor for timed entertainment
+                if (duration < minDuration) continue;
+
                 if (!isAllowedVideo(vid, title)) continue; // Exclude blocked IDs & noise keywords
 
                 if (activeChannel.id === 'UUPfldVy-GUtV-0n7n9v_xhg' && !isEnglishVideoTitle(title)) {
